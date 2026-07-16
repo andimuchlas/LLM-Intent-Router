@@ -1,0 +1,9 @@
+torch
+transformers
+ctranslate2
+pandas
+numpy
+scikit-learn
+matplotlib
+seaborn
+openpyxl

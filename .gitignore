@@ -1,0 +1,26 @@
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# Python caching
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDEs
+.vscode/
+.idea/
+
+# Project-specific paths
+models/
+!models/distilbert_v16/
+!models/opus-mt-id-en-ct2/
+!models/label_encoders.pkl
+reports/
+logs/
+results/
+
+# Temporary and local logs
+*.log
+out.txt
