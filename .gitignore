@@ -13,7 +13,7 @@ __pycache__/
 .idea/
 
 # Project-specific paths
-models/
+models/*
 !models/distilbert_v16/
 !models/opus-mt-id-en-ct2/
 !models/label_encoders.pkl
