@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  rest-onnx-fp32:
+    build:
+      context: .
+      dockerfile: Dockerfile.rest
+    ports:
+      - "8002:8000"
+    environment:
+      - ENGINE_TYPE=onnx_fp32
+
+  rest-onnx-int8:
+    build:
+      context: .
+      dockerfile: Dockerfile.rest
+    ports:
+      - "8003:8000"
+    environment:
+      - ENGINE_TYPE=onnx_int8
+
+  grpc-onnx-fp32:
+    build:
+      context: .
+      dockerfile: Dockerfile.grpc
+    ports:
+      - "50052:50051"
+    environment:
+      - ENGINE_TYPE=onnx_fp32
+
+  grpc-onnx-int8:
+    build:
+      context: .
+      dockerfile: Dockerfile.grpc
+    ports:
+      - "50053:50051"
+    environment:
+      - ENGINE_TYPE=onnx_int8

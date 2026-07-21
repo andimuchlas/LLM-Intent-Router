@@ -1,0 +1,32 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install lightweight dependencies
+RUN pip install --no-cache-dir \
+    fastapi \
+    uvicorn \
+    onnxruntime \
+    tokenizers \
+    numpy \
+    pydantic \
+    prometheus_client \
+    scikit-learn \
+    ctranslate2 \
+    transformers \
+    sentencepiece
+
+# Copy application files
+COPY models/runtime/ /app/models/runtime/
+COPY models/encoders/label_encoders.pkl /app/models/encoders/label_encoders.pkl
+COPY models/checkpoints/opus-mt-id-en-ct2/ /app/models/checkpoints/opus-mt-id-en-ct2/
+COPY training/generators/common.py /app/training/generators/common.py
+COPY common/ /app/common/
+COPY rest/ /app/rest/
+
+ENV PORT=8000
+ENV ENGINE_TYPE=onnx_fp32
+
+EXPOSE 8000
+
+CMD ["python", "rest/app.py"]

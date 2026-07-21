@@ -237,7 +237,7 @@ def get_encoders():
     global encoders_loaded
     if encoders_loaded is None:
         try:
-            with open(os.path.join("models", "label_encoders.pkl"), "rb") as f:
+            with open(os.path.join("models", "encoders", "label_encoders.pkl"), "rb") as f:
                 encoders_loaded = pickle.load(f)
         except:
             pass
@@ -303,16 +303,16 @@ def train_distilbert():
     print("=== Training Multi-Task DistilBERT Classifier (5 Heads) ===")
     
     # Load VERSION
-    version_path = os.path.join(os.path.dirname(__file__), "VERSION")
+    version_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "VERSION")
     if os.path.exists(version_path):
         with open(version_path, "r") as f:
             version = f.read().strip()
     else:
         version = "v15"
         
-    dataset_path = "dataset.json"
-    label_encoders_path = os.path.join("models", "label_encoders.pkl")
-    output_model_dir = os.path.join("models", f"distilbert_{version}")
+    dataset_path = os.path.join("data", "dataset.json")
+    label_encoders_path = os.path.join("models", "encoders", "label_encoders.pkl")
+    output_model_dir = os.path.join("models", "checkpoints", f"distilbert_{version}")
     os.makedirs(output_model_dir, exist_ok=True)
     os.makedirs("reports", exist_ok=True)
     
@@ -465,7 +465,7 @@ def train_distilbert():
     print(f"Multi-Task DistilBERT training completed in {training_time:.2f} seconds.")
     
     # Save training time
-    with open(os.path.join("models", "distilbert_training_time.txt"), "w") as f:
+    with open(os.path.join("models", "encoders", "distilbert_training_time.txt"), "w") as f:
         f.write(f"{training_time:.4f}")
         
     # Save fine-tuned model and tokenizer

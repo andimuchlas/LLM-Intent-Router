@@ -3,24 +3,26 @@
 venv/
 ENV/
 
-# Python caching
-__pycache__/
-*.py[cod]
-*$py.class
+# Python Caching
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
 
-# IDEs
+# Node / TypeScript Gateway
+gateway/node_modules/
+gateway/dist/
+gateway/.tsx/
+gateway/npm-debug.log*
+
+# IDEs & System
 .vscode/
 .idea/
+.DS_Store
+*.log
+out.txt
 
-# Project-specific paths
-models/*
-!models/distilbert_v16/
-!models/opus-mt-id-en-ct2/
-!models/label_encoders.pkl
+
+# Reports & Logs
 reports/
 logs/
 results/
-
-# Temporary and local logs
-*.log
-out.txt

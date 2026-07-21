@@ -56,16 +56,16 @@ def run_adversarial_evaluation():
     print("=== Running Adversarial Regression Evaluation ===")
     
     # 1. Read VERSION
-    version_path = os.path.join(os.path.dirname(__file__), "VERSION")
+    version_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "VERSION")
     if os.path.exists(version_path):
         with open(version_path, "r") as f:
             version = f.read().strip()
     else:
         version = "v6"
         
-    model_dir = os.path.join(os.path.dirname(__file__), "models", f"distilbert_{version}")
-    label_encoders_path = os.path.join(os.path.dirname(__file__), "models", "label_encoders.pkl")
-    adversarial_set_path = os.path.join(os.path.dirname(__file__), "adversarial_test_set.json")
+    model_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models", "checkpoints", f"distilbert_{version}")
+    label_encoders_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models", "encoders", "label_encoders.pkl")
+    adversarial_set_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "adversarial_test_set.json")
     
     if not os.path.exists(model_dir):
         raise FileNotFoundError(f"Trained model not found at {model_dir}")

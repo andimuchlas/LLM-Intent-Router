@@ -10,8 +10,8 @@ from sklearn.metrics import classification_report, accuracy_score, f1_score, pre
 from transformers import AutoTokenizer, AutoModelForSequenceClassification
 
 def load_data_split():
-    dataset_path = "dataset.json"
-    label_encoder_path = os.path.join("models", "label_encoder.pkl")
+    dataset_path = os.path.join("data", "dataset.json")
+    label_encoder_path = os.path.join("models", "encoders", "label_encoder.pkl")
     
     with open(dataset_path, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -55,14 +55,14 @@ def run_evaluation():
     
     # 2. Evaluate Baseline
     print("Loading Baseline model...")
-    with open(os.path.join("models", "tfidf.pkl"), "rb") as f:
+    with open(os.path.join("models", "encoders", "tfidf.pkl"), "rb") as f:
         tfidf = pickle.load(f)
-    with open(os.path.join("models", "logistic_regression.pkl"), "rb") as f:
+    with open(os.path.join("models", "encoders", "logistic_regression.pkl"), "rb") as f:
         lr = pickle.load(f)
         
     # Measure baseline training time
-    if os.path.exists(os.path.join("models", "baseline_training_time.txt")):
-        with open(os.path.join("models", "baseline_training_time.txt"), "r") as f:
+    if os.path.exists(os.path.join("models", "encoders", "baseline_training_time.txt")):
+        with open(os.path.join("models", "encoders", "baseline_training_time.txt"), "r") as f:
             baseline_train_time = float(f.read().strip())
     else:
         baseline_train_time = 0.0
@@ -78,13 +78,13 @@ def run_evaluation():
     baseline_f1 = f1_score(y_test, baseline_preds, average='weighted')
     
     # Calculate baseline size
-    baseline_size = get_directory_size(os.path.join("models", "tfidf.pkl")) + \
-                    get_directory_size(os.path.join("models", "logistic_regression.pkl"))
+    baseline_size = get_directory_size(os.path.join("models", "encoders", "tfidf.pkl")) + \
+                    get_directory_size(os.path.join("models", "encoders", "logistic_regression.pkl"))
     baseline_size_mb = baseline_size / (1024 * 1024)
     
     # 3. Evaluate DistilBERT
     print("Loading DistilBERT model...")
-    distilbert_path = os.path.join("models", "distilbert")
+    distilbert_path = os.path.join("models", "checkpoints", "distilbert_v15")
     tokenizer = AutoTokenizer.from_pretrained(distilbert_path)
     db_model = AutoModelForSequenceClassification.from_pretrained(distilbert_path)
     
@@ -93,8 +93,8 @@ def run_evaluation():
     db_model.eval()
     
     # Measure DistilBERT training time
-    if os.path.exists(os.path.join("models", "distilbert_training_time.txt")):
-        with open(os.path.join("models", "distilbert_training_time.txt"), "r") as f:
+    if os.path.exists(os.path.join("models", "encoders", "distilbert_training_time.txt")):
+        with open(os.path.join("models", "encoders", "distilbert_training_time.txt"), "r") as f:
             db_train_time = float(f.read().strip())
     else:
         db_train_time = 0.0

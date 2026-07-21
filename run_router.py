@@ -439,7 +439,7 @@ class IntentRouter:
         # --- Step 5: Direct route ---
         topic = res["topic"]
         sub_topic = res["sub_topic"]
-        from generators.common import VALID_SUBTASKS
+        from training.generators.common import VALID_SUBTASKS
         
         found_parent = None
         first_sub_topic = sub_topic[0] if isinstance(sub_topic, list) and sub_topic else sub_topic

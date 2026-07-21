@@ -4,7 +4,7 @@ import torch
 import numpy as np
 import torch.nn as nn
 from transformers import AutoTokenizer, DistilBertModel
-from generators.common import VALID_SUBTASKS
+from training.generators.common import VALID_SUBTASKS
 
 # Model cache variables
 _model = None
@@ -73,22 +73,22 @@ def get_model_and_tokenizer():
         else:
             version = "v15"
             
-        model_path = os.path.join(os.path.dirname(__file__), "models", f"distilbert_{version}")
-        label_encoders_path = os.path.join(os.path.dirname(__file__), "models", "label_encoders.pkl")
+        model_path = os.path.join(os.path.dirname(__file__), "models", "checkpoints", f"distilbert_{version}")
+        label_encoders_path = os.path.join(os.path.dirname(__file__), "models", "encoders", "label_encoders.pkl")
         
         # Fallback to general model paths if versioned ones don't exist yet
         if not os.path.exists(model_path):
             if version.startswith("v") and version[1:].isdigit():
                 v_num = int(version[1:])
                 for check_v in range(v_num - 1, 5, -1):
-                    fallback_path = os.path.join(os.path.dirname(__file__), "models", f"distilbert_v{check_v}")
+                    fallback_path = os.path.join(os.path.dirname(__file__), "models", "checkpoints", f"distilbert_v{check_v}")
                     if os.path.exists(fallback_path):
                         model_path = fallback_path
                         break
         if not os.path.exists(model_path):
-            model_path = os.path.join(os.path.dirname(__file__), "models", "distilbert_v15")
+            model_path = os.path.join(os.path.dirname(__file__), "models", "checkpoints", "distilbert_v15")
         if not os.path.exists(model_path):
-            model_path = os.path.join(os.path.dirname(__file__), "models", "distilbert")
+            model_path = os.path.join(os.path.dirname(__file__), "models", "checkpoints", "distilbert")
             
         if not os.path.exists(model_path):
             raise FileNotFoundError(f"Trained model not found at {model_path}.")
@@ -135,10 +135,10 @@ def get_translator():
     global _translator, _translator_tokenizer
     if _translator is None:
         import ctranslate2
-        from transformers import AutoTokenizer
+        from transformers import MarianTokenizer
         
         base_dir = os.path.dirname(__file__)
-        ct_model_dir = os.path.join(base_dir, "models", "opus-mt-id-en-ct2")
+        ct_model_dir = os.path.join(base_dir, "models", "checkpoints", "opus-mt-id-en-ct2")
         
         if not os.path.exists(ct_model_dir):
             print("Converting Helsinki-NLP/opus-mt-id-en NMT model to CTranslate2 format...")
@@ -151,7 +151,7 @@ def get_translator():
                 "--force"
             ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             
-        _translator_tokenizer = AutoTokenizer.from_pretrained("Helsinki-NLP/opus-mt-id-en")
+        _translator_tokenizer = MarianTokenizer.from_pretrained("Helsinki-NLP/opus-mt-id-en")
         _translator = ctranslate2.Translator(ct_model_dir, device="cpu")
     return _translator, _translator_tokenizer
 

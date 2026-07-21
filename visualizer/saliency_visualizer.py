@@ -7,7 +7,7 @@ import numpy as np
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import urllib.parse
 
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from predict import get_model_and_tokenizer, is_indonesian, translate_id_to_en
 from run_router import float_to_difficulty_label
 
@@ -72,7 +72,7 @@ def init_model():
 
 def init_pca():
     global pca_reducer, reference_points
-    dataset_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dataset.json")
+    dataset_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "dataset.json")
     if not os.path.exists(dataset_path):
         print("[WARNING] dataset.json not found. PCA visualization will be disabled/empty.")
         return
@@ -429,7 +429,7 @@ class SaliencyServer(BaseHTTPRequestHandler):
             self.end_headers()
             
             version = "v6"
-            version_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")
+            version_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "VERSION")
             if os.path.exists(version_path):
                 with open(version_path, "r") as f:
                     version = f.read().strip()

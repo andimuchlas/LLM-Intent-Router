@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Router - Simulation & Benchmark Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js CDN for interactive visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="background-glows">
+        <div class="glow glow-1"></div>
+        <div class="glow glow-2"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Glassmorphism Header Nav -->
+        <header class="app-header">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">LLM Intent Router Gateway</span>
+            </div>
+            <nav class="nav-tabs">
+                <button class="tab-btn active" onclick="switchTab('predict-tab')">Inference Simulator</button>
+                <button class="tab-btn" onclick="switchTab('benchmark-tab')">Benchmark Suite</button>
+            </nav>
+        </header>
+
+        <!-- Predict Tab Section -->
+        <main id="predict-tab" class="tab-content active">
+            <div class="card grid-2">
+                <div class="form-section">
+                    <h2>Run Single Inference</h2>
+                    <p class="section-desc">Query the multi-task router using specific protocols and precision settings to inspect the response and latency overhead.</p>
+                    
+                    <div class="input-group">
+                        <label for="prompt-input">Prompt Query</label>
+                        <textarea id="prompt-input" placeholder="Type a prompt to route... (e.g. hitung 12 persen dari 1500 dong)"></textarea>
+                    </div>
+
+                    <div class="settings-grid">
+                        <div class="input-group">
+                            <label>Transport Layer</label>
+                            <div class="segmented-control">
+                                <input type="radio" name="protocol" value="rest" id="proto-rest" checked>
+                                <label for="proto-rest">REST (FastAPI)</label>
+                                <input type="radio" name="protocol" value="grpc" id="proto-grpc">
+                                <label for="proto-grpc">gRPC (HTTP/2)</label>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Model Precision</label>
+                            <div class="segmented-control">
+                                <input type="radio" name="engine" value="onnx_fp32" id="eng-fp32" checked>
+                                <label for="eng-fp32">ONNX FP32</label>
+                                <input type="radio" name="engine" value="onnx_int8" id="eng-int8">
+                                <label for="eng-int8">ONNX INT8</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="predict-btn" class="btn btn-primary" onclick="runPredict()">
+                        <span id="btn-text">Execute Inference</span>
+                        <div class="spinner hide" id="predict-spinner"></div>
+                    </button>
+                </div>
+
+                <div class="result-section">
+                    <h2>Routing & Metrics</h2>
+                    <div id="no-result" class="placeholder-msg">
+                        <span class="placeholder-icon">👁️‍🗨️</span>
+                        <p>Awaiting inference execution...</p>
+                    </div>
+
+                    <div id="result-content" class="hide">
+                        <div class="metrics-row">
+                            <div class="metric-card">
+                                <span class="metric-label">Gateway Total Latency</span>
+                                <span class="metric-value" id="val-total-latency">-</span>
+                            </div>
+                            <div class="metric-card">
+                                <span class="metric-label">Model Inference (In-process)</span>
+                                <span class="metric-value" id="val-backend-latency">-</span>
+                            </div>
+                        </div>
+
+                        <div class="classification-details">
+                            <h3>Classification Summary</h3>
+                            <div class="detail-item">
+                                <span class="detail-label">Predicted Topic:</span>
+                                <span class="detail-val badge-primary" id="val-topic">-</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Sub-Topics:</span>
+                                <span class="detail-val" id="val-subtopics">-</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Capabilities Required:</span>
+                                <span class="detail-val" id="val-skills">-</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Difficulty:</span>
+                                <span class="detail-val" id="val-difficulty">-</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Execution Mode:</span>
+                                <span class="detail-val badge-secondary" id="val-mode">-</span>
+                            </div>
+                        </div>
+
+                        <div class="routing-strategy-details">
+                            <h3>Routing Strategy Details</h3>
+                            <div class="strategy-badge" id="val-strategy">-</div>
+                            <div class="detail-item">
+                                <span class="detail-label">Routed Model Candidate:</span>
+                                <span class="detail-val text-glow" id="val-routed-model">-</span>
+                            </div>
+                            <div class="reasoning-box">
+                                <span class="detail-label">Routing Decision Analysis:</span>
+                                <pre id="val-reasoning">-</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Benchmark Tab Section -->
+        <main id="benchmark-tab" class="tab-content">
+            <div class="card">
+                <h2>Load Test & Protocol Comparison Matrix</h2>
+                <p class="section-desc">Run concurrent queries against all active combinations of REST/gRPC and FP32/INT8 precision to map throughput and latency metrics.</p>
+
+                <div class="benchmark-controls">
+                    <div class="input-group">
+                        <label for="bench-requests">Total Requests per Target</label>
+                        <input type="number" id="bench-requests" value="100" min="10" max="1000">
+                    </div>
+                    <div class="input-group">
+                        <label for="bench-concurrency">Concurrency Limit (VUs)</label>
+                        <input type="number" id="bench-concurrency" value="10" min="1" max="100">
+                    </div>
+                    <button class="btn btn-accent" id="bench-btn" onclick="runBenchmark()">
+                        <span>Trigger Matrix Benchmark</span>
+                        <div class="spinner hide" id="bench-spinner"></div>
+                    </button>
+                </div>
+
+                <!-- Live status of benchmarker -->
+                <div id="bench-running-status" class="bench-status hide">
+                    <span class="pulse-indicator"></span>
+                    <span id="bench-status-text">Simulating load against all instances...</span>
+                </div>
+
+                <!-- Matrix Table results -->
+                <div class="table-container hide" id="bench-table-container">
+                    <table class="matrix-table">
+                        <thead>
+                            <tr>
+                                <th>Benchmark Configuration</th>
+                                <th>Protocol</th>
+                                <th>Precision</th>
+                                <th>Throughput (RPS)</th>
+                                <th>Avg Latency</th>
+                                <th>P50 Latency</th>
+                                <th>P95 Latency</th>
+                                <th>P99 Latency</th>
+                                <th>Error Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bench-table-body">
+                            <!-- Injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Dynamic Charts -->
+                <div class="charts-grid hide" id="bench-charts-container">
+                    <div class="chart-wrapper">
+                        <h3>Latency Profile Comparison (ms) - Lower is Better</h3>
+                        <canvas id="latencyChart"></canvas>
+                    </div>
+                    <div class="chart-wrapper">
+                        <h3>Throughput Capability (RPS) - Higher is Better</h3>
+                        <canvas id="rpsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let latencyChartInstance = null;
+        let rpsChartInstance = null;
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        async function runPredict() {
+            const text = document.getElementById('prompt-input').value;
+            const protocol = document.querySelector('input[name="protocol"]:checked').value;
+            const engine = document.querySelector('input[name="engine"]:checked').value;
+
+            if (!text.trim()) {
+                alert('Please enter a query prompt.');
+                return;
+            }
+
+            // UI feedback
+            const btn = document.getElementById('predict-btn');
+            const spinner = document.getElementById('predict-spinner');
+            const btnText = document.getElementById('btn-text');
+            btn.disabled = true;
+            spinner.classList.remove('hide');
+            btnText.textContent = 'Processing...';
+
+            try {
+                const res = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, protocol, engine }),
+                });
+                const result = await res.json();
+                
+                btn.disabled = false;
+                spinner.classList.add('hide');
+                btnText.textContent = 'Execute Inference';
+
+                if (!result.success) {
+                    alert(`Inference failed: ${result.error}`);
+                    return;
+                }
+
+                // Render result
+                document.getElementById('no-result').classList.add('hide');
+                document.getElementById('result-content').classList.remove('hide');
+
+                document.getElementById('val-total-latency').textContent = `${result.total_latency_ms.toFixed(1)} ms`;
+                document.getElementById('val-backend-latency').textContent = `${result.backend_latency_ms.toFixed(1)} ms`;
+
+                const data = result.data;
+                document.getElementById('val-topic').textContent = `${data.topic} (${(data.topic_confidence * 100).toFixed(1)}%)`;
+                document.getElementById('val-subtopics').innerHTML = (data.sub_topic || []).map(s => `<span class="badge badge-normal">${s}</span>`).join(' ') || '-';
+                document.getElementById('val-skills').innerHTML = (data.skill_req || []).map(s => `<span class="badge badge-normal">${s}</span>`).join(' ') || '-';
+                document.getElementById('val-difficulty').textContent = `${data.difficulty?.toFixed(1)} (Confidence: ${data.difficulty_confidence?.toFixed(2)})`;
+                document.getElementById('val-mode').textContent = `${data.mode_selection} (${(data.mode_selection_confidence * 100).toFixed(1)}%)`;
+                
+                document.getElementById('val-strategy').textContent = data.routing_strategy || 'MODEL_DIRECT';
+                document.getElementById('val-routed-model').textContent = `${data.routed_model || '-'} ($${data.routed_model_cost?.toFixed(2)}/M)`;
+                document.getElementById('val-reasoning').textContent = data.selection_reasoning || '-';
+            } catch (err) {
+                alert(`Error executing predict request: ${err.message}`);
+                btn.disabled = false;
+                spinner.classList.add('hide');
+                btnText.textContent = 'Execute Inference';
+            }
+        }
+
+        async function runBenchmark() {
+            const requests = document.getElementById('bench-requests').value;
+            const concurrency = document.getElementById('bench-concurrency').value;
+
+            const btn = document.getElementById('bench-btn');
+            const spinner = document.getElementById('bench-spinner');
+            const statusDiv = document.getElementById('bench-running-status');
+            
+            btn.disabled = true;
+            spinner.classList.remove('hide');
+            statusDiv.classList.remove('hide');
+
+            try {
+                const res = await fetch(`/api/benchmark?requests=${requests}&concurrency=${concurrency}`);
+                const data = await res.json();
+
+                btn.disabled = false;
+                spinner.classList.add('hide');
+                statusDiv.classList.add('hide');
+
+                if (!data.success) {
+                    alert('Benchmarking suite failed.');
+                    return;
+                }
+
+                // Render table
+                document.getElementById('bench-table-container').classList.remove('hide');
+                const tbody = document.getElementById('bench-table-body');
+                tbody.innerHTML = '';
+
+                data.results.forEach(r => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${r.target}</strong></td>
+                        <td><span class="badge badge-normal">${r.protocol}</span></td>
+                        <td><span class="badge badge-normal">${r.engine}</span></td>
+                        <td><span class="text-glow font-bold">${r.rps} req/s</span></td>
+                        <td>${r.avg_latency_ms} ms</td>
+                        <td>${r.p50_latency_ms} ms</td>
+                        <td><strong>${r.p95_latency_ms} ms</strong></td>
+                        <td>${r.p99_latency_ms} ms</td>
+                        <td><span class="${r.error_rate > 0 ? 'text-red' : 'text-green'}">${r.error_rate}%</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                // Render Chart visualizations
+                document.getElementById('bench-charts-container').classList.remove('hide');
+                renderCharts(data.results);
+            } catch (err) {
+                alert(`Benchmarking error: ${err.message}`);
+                btn.disabled = false;
+                spinner.classList.add('hide');
+                statusDiv.classList.add('hide');
+            }
+        }
+
+        function renderCharts(results) {
+            const labels = results.map(r => r.target);
+            const avgLatencies = results.map(r => r.avg_latency_ms);
+            const p95Latencies = results.map(r => r.p95_latency_ms);
+            const rpsValues = results.map(r => r.rps);
+
+            if (latencyChartInstance) latencyChartInstance.destroy();
+            if (rpsChartInstance) rpsChartInstance.destroy();
+
+            // 1. Latency Chart
+            const ctxLatency = document.getElementById('latencyChart').getContext('2d');
+            latencyChartInstance = new Chart(ctxLatency, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Average Latency (ms)',
+                            data: avgLatencies,
+                            backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: '95th Percentile Latency (ms)',
+                            data: p95Latencies,
+                            backgroundColor: 'rgba(255, 99, 132, 0.6)',
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { color: '#ccc' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#ccc' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#fff' } }
+                    }
+                }
+            });
+
+            // 2. Throughput Chart
+            const ctxRps = document.getElementById('rpsChart').getContext('2d');
+            rpsChartInstance = new Chart(ctxRps, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Throughput (RPS)',
+                        data: rpsValues,
+                        backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.1)' },
+                            ticks: { color: '#ccc' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#ccc' }
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#fff' } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

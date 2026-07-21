@@ -302,13 +302,13 @@ def main():
                 raise Exception(f"Invalid sub_topic '{sub_topic}' for topic '{topic}' at sample {idx}")
             
     # Save dataset.json
-    dataset_path = "dataset.json"
+    dataset_path = "data/dataset.json"
     with open(dataset_path, "w", encoding="utf-8") as f:
         json.dump(cleaned_dataset, f, indent=2, ensure_ascii=False)
     print(f"Dataset successfully saved to {dataset_path}")
 
     # Generate adversarial test set
-    adversarial_path = "adversarial_test_set.json"
+    adversarial_path = "data/adversarial_test_set.json"
     adversarial_samples = []
     custom_adversarials = generate_hard_negatives() + generate_boundary_negatives()
     for idx, s in enumerate(custom_adversarials):
